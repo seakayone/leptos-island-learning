@@ -4,6 +4,7 @@ use leptos_router::{
     components::{Route, Router, Routes},
     StaticSegment,
 };
+use crate::components::counter::Counter;
 use crate::components::tabs::{Tab, Tabs};
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
@@ -78,14 +79,4 @@ fn HomePage() -> impl IntoView {
             .collect()>{tabs()}</Tabs>
         <Tabs labels=labels>{tabs()}</Tabs>
     }
-}
-
-/// Renders the home page of your application.
-#[island]
-fn Counter() -> impl IntoView {
-    // Creates a reactive value to update the button
-    let count = RwSignal::new(0);
-    let on_click = move |_| *count.write() += 1;
-
-    view! { <button on:click=on_click>"Click Me: " {count}</button> }
 }
