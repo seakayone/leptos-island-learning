@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use leptos_meta::Title;
 use crate::components::tabs::{Tab, Tabs};
 
 #[component]
@@ -23,6 +24,7 @@ pub fn TabsPage() -> impl IntoView {
     };
 
     view! {
+        <Title text="Tabs | Leptos" />
         <h1>"Tabs Page"</h1>
         <Tabs labels=labels
             .iter()

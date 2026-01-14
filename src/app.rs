@@ -6,7 +6,7 @@ use leptos_router::{
 };
 use crate::components::nav::Nav;
 use crate::pages::counter_page::CounterPage;
-use crate::pages::home::HomePage;
+use crate::pages::home_page::HomePage;
 use crate::pages::tabs_page::TabsPage;
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
