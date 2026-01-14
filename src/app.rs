@@ -4,6 +4,7 @@ use leptos_router::{
     components::{Route, Router, Routes},
     StaticSegment,
 };
+use crate::components::tabs::{Tab, Tabs};
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     view! {
@@ -50,7 +51,8 @@ pub fn App() -> impl IntoView {
 #[component]
 fn HomePage() -> impl IntoView {
     let files = ["a.txt", "b.txt", "c.txt"];
-    let labels = files.iter().copied().map(Into::into).collect();
+    let labels: Vec<String> = files.iter().copied().map(Into::into).collect();
+
     let tabs = move || {
         files
             .into_iter()
@@ -66,12 +68,15 @@ fn HomePage() -> impl IntoView {
             })
             .collect_view()
     };
+
     view! {
         <h1>"Welcome to Leptos!"</h1>
         <Counter />
-        <Tabs labels>
-            <div>{tabs()}</div>
-        </Tabs>
+        <Tabs labels=labels
+            .iter()
+            .map(|str| str.to_uppercase().to_string())
+            .collect()>{tabs()}</Tabs>
+        <Tabs labels=labels>{tabs()}</Tabs>
     }
 }
 
@@ -83,33 +88,4 @@ fn Counter() -> impl IntoView {
     let on_click = move |_| *count.write() += 1;
 
     view! { <button on:click=on_click>"Click Me: " {count}</button> }
-}
-
-#[island]
-fn Tabs(labels: Vec<String>, children: Children) -> impl IntoView {
-    let (selected, set_selected) = signal(0);
-    provide_context(selected);
-    let buttons = labels
-        .into_iter()
-        .enumerate()
-        .map(|(index,label)| view! { <button on:click=move |_| set_selected.set(index)>{label}</button> })
-        .collect_view();
-    view! {
-        <div style="display: flex; width: 100%; justify-content: space-between;">{buttons}</div>
-        {children()}
-    }
-}
-
-#[island]
-fn Tab(index: usize, children: Children) -> impl IntoView {
-    let selected = expect_context::<ReadSignal<usize>>();
-    view! {
-        <div
-            style:background-color="lightgreen"
-            style:padding="10px"
-            style:display=move || if selected.get() == index { "block" } else { "none" }
-        >
-            {children()}
-        </div>
-    }
 }
