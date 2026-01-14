@@ -4,8 +4,10 @@ use leptos_router::{
     components::{Route, Router, Routes},
     StaticSegment,
 };
-use crate::components::counter::Counter;
-use crate::components::tabs::{Tab, Tabs};
+use crate::components::nav::Nav;
+use crate::pages::counter_page::CounterPage;
+use crate::pages::home::HomePage;
+use crate::pages::tabs_page::TabsPage;
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     view! {
@@ -40,43 +42,14 @@ pub fn App() -> impl IntoView {
 
         // content for this welcome page
         <Router>
+            <Nav />
             <main>
                 <Routes fallback=|| "Page not found.".into_view()>
                     <Route path=StaticSegment("") view=HomePage />
+                    <Route path=StaticSegment("counter") view=CounterPage />
+                    <Route path=StaticSegment("tabs") view=TabsPage />
                 </Routes>
             </main>
         </Router>
-    }
-}
-
-#[component]
-fn HomePage() -> impl IntoView {
-    let files = ["a.txt", "b.txt", "c.txt"];
-    let labels: Vec<String> = files.iter().copied().map(Into::into).collect();
-
-    let tabs = move || {
-        files
-            .into_iter()
-            .enumerate()
-            .map(|(index, filename)| {
-                let content = std::fs::read_to_string(filename).unwrap();
-                view! {
-                    <Tab index>
-                        <h2>{filename.to_string()}</h2>
-                        <p>{content}</p>
-                    </Tab>
-                }
-            })
-            .collect_view()
-    };
-
-    view! {
-        <h1>"Welcome to Leptos!"</h1>
-        <Counter />
-        <Tabs labels=labels
-            .iter()
-            .map(|str| str.to_uppercase().to_string())
-            .collect()>{tabs()}</Tabs>
-        <Tabs labels=labels>{tabs()}</Tabs>
     }
 }
