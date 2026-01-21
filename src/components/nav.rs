@@ -1,15 +1,40 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
+use singlestage::{icon, Mode, Switch, ThemeProviderContext};
 
 #[component]
 pub fn Nav() -> impl IntoView {
     view! {
-        <nav style="padding: 10px; background-color: #f0f0f0; margin-bottom: 20px;">
-            <ul style="list-style: none; display: flex; gap: 20px; margin: 0; padding: 0;">
-                <li><A href="/">"Home"</A></li>
-                <li><A href="/counter">"Counter"</A></li>
-                <li><A href="/tabs">"Tabs"</A></li>
+        <nav style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem;">
+            <ul>
+                <li>
+                    <A href="/">"Home"</A>
+                </li>
+                <li>
+                    <A href="/counter">"Counter"</A>
+                </li>
+                <li>
+                    <A href="/tabs">"Tabs"</A>
+                </li>
             </ul>
+            <div>
+                <ThemeModeSwitcher />
+            </div>
         </nav>
     }
+}
+
+#[island]
+pub fn ThemeModeSwitcher() -> impl IntoView {
+    let theme_context = expect_context::<ThemeProviderContext>();
+    let value = RwSignal::new(true);
+    Effect::new(move || {
+        if value.get() {
+            theme_context.mode.set(Mode::Dark);
+        } else {
+            theme_context.mode.set(Mode::Light);
+        }
+    });
+
+    view! { <Switch checked=value>{icon!(icondata::MdiThemeLightDark, height=20)}</Switch> }
 }

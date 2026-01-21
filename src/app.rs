@@ -1,13 +1,14 @@
+use crate::components::nav::Nav;
+use crate::pages::counter_page::CounterPage;
+use crate::pages::home_page::HomePage;
+use crate::pages::tabs_page::TabsPage;
 use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Stylesheet, Title};
 use leptos_router::{
     components::{Route, Router, Routes},
     StaticSegment,
 };
-use crate::components::nav::Nav;
-use crate::pages::counter_page::CounterPage;
-use crate::pages::home_page::HomePage;
-use crate::pages::tabs_page::TabsPage;
+use singlestage::ThemeProvider;
 
 pub fn shell(options: LeptosOptions) -> impl IntoView {
     view! {
@@ -41,15 +42,17 @@ pub fn App() -> impl IntoView {
         <Title text="Welcome to Leptos" />
 
         // content for this welcome page
-        <Router>
-            <Nav />
-            <main>
-                <Routes fallback=|| "Page not found.".into_view()>
-                    <Route path=StaticSegment("") view=HomePage />
-                    <Route path=StaticSegment("counter") view=CounterPage />
-                    <Route path=StaticSegment("tabs") view=TabsPage />
-                </Routes>
-            </main>
-        </Router>
+        <ThemeProvider>
+            <Router>
+                <Nav />
+                <main>
+                    <Routes fallback=|| "Page not found.".into_view()>
+                        <Route path=StaticSegment("") view=HomePage />
+                        <Route path=StaticSegment("counter") view=CounterPage />
+                        <Route path=StaticSegment("tabs") view=TabsPage />
+                    </Routes>
+                </main>
+            </Router>
+        </ThemeProvider>
     }
 }
