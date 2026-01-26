@@ -1,7 +1,7 @@
-use crate::components::nav::Nav;
 use crate::pages::counter_page::CounterPage;
 use crate::pages::home_page::HomePage;
 use crate::pages::tabs_page::TabsPage;
+use crate::{components::nav::Nav, pages::popover_page::PopoverPage};
 use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Stylesheet, Title};
 use leptos_router::{
@@ -50,6 +50,7 @@ pub fn App() -> impl IntoView {
                         <Route path=StaticSegment("") view=HomePage />
                         <Route path=StaticSegment("counter") view=CounterPage />
                         <Route path=StaticSegment("tabs") view=TabsPage />
+                        <Route path=StaticSegment("popover") view=PopoverPage />
                     </Routes>
                 </main>
             </Router>

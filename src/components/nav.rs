@@ -16,6 +16,9 @@ pub fn Nav() -> impl IntoView {
                 <li>
                     <A href="/tabs">"Tabs"</A>
                 </li>
+                <li>
+                    <A href="/popover">"Popover"</A>
+                </li>
             </ul>
             <div>
                 <ThemeModeSwitcher />
