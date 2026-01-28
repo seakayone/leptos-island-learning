@@ -84,7 +84,7 @@ pub fn ThemeSwitcher() -> impl IntoView {
 
     view! {
         <span class="flex space-x-2">
-            <Tooltip side="bottom" value="Toggle dark mode">
+            <Tooltip side="left" value="Toggle dark mode">
                 <Button variant="outline" size="sm-icon" on:click=swap_theme>
                     {move || match theme_context.mode.get() {
                         Mode::Light => view! { <span>{icon!(icondata::LuSun)}</span> }.into_any(),
