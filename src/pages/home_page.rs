@@ -4,21 +4,26 @@ use singlestage::Badge;
 
 use crate::domain::repo::{find_all_tags, find_todos_by_search_term};
 
-/// Disables the input and submits its parent form.
-fn disable_and_submit_form(input_ref: NodeRef<leptos::html::Input>) {
+/// Submits the parent form of the given input.
+fn submit_form(input_ref: NodeRef<leptos::html::Input>) {
     use leptos::wasm_bindgen::JsCast;
-    use leptos::web_sys::{HtmlFormElement, HtmlInputElement};
+    use leptos::web_sys::HtmlFormElement;
 
     if let Some(input) = input_ref.get() {
-        let input: &HtmlInputElement = &input;
-        input.set_disabled(true);
-
         if let Ok(Some(form)) = input.closest("form") {
             if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
                 let _ = form.request_submit();
             }
         }
     }
+}
+
+/// Disables the input and submits its parent form.
+fn disable_and_submit_form(input_ref: NodeRef<leptos::html::Input>) {
+    if let Some(input) = input_ref.get() {
+        input.set_disabled(true);
+    }
+    submit_form(input_ref);
 }
 
 #[island]
@@ -36,34 +41,20 @@ fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
 
 #[island]
 fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
-    use leptos::wasm_bindgen::JsCast;
-    use leptos::web_sys::HtmlFormElement;
+    let input_ref = NodeRef::<leptos::html::Input>::new();
 
-    let select_ref = NodeRef::<leptos::html::Select>::new();
-
-    let on_change = move |_| {
-        if let Some(select) = select_ref.get() {
-            let value = select.value();
-            if !value.is_empty() {
-                // Create a hidden input with the selected tag and submit the form
-                if let Ok(Some(form)) = select.closest("form") {
-                    if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
-                        let document = leptos::prelude::document();
-                        if let Ok(input) = document.create_element("input") {
-                            let _ = input.set_attribute("type", "hidden");
-                            let _ = input.set_attribute("name", "t");
-                            let _ = input.set_attribute("value", &value);
-                            let _ = form.append_child(&input);
-                            let _ = form.request_submit();
-                        }
-                    }
-                }
+    let on_change = move |ev: leptos::ev::Event| {
+        let value = event_target_value(&ev);
+        if !value.is_empty() {
+            if let Some(input) = input_ref.get() {
+                input.set_value(&value);
             }
+            submit_form(input_ref);
         }
     };
 
     view! {
-        <select node_ref=select_ref on:change=on_change>
+        <select on:change=on_change>
             <option value="">"Add tag..."</option>
             {tags
                 .into_iter()
@@ -72,6 +63,7 @@ fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
                 })
                 .collect_view()}
         </select>
+        <input type="hidden" name="t" node_ref=input_ref />
     }
 }
 
