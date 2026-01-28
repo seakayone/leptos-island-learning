@@ -34,16 +34,53 @@ fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
     }
 }
 
+#[island]
+fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
+    use leptos::wasm_bindgen::JsCast;
+    use leptos::web_sys::HtmlFormElement;
+
+    let select_ref = NodeRef::<leptos::html::Select>::new();
+
+    let on_change = move |_| {
+        if let Some(select) = select_ref.get() {
+            let value = select.value();
+            if !value.is_empty() {
+                // Create a hidden input with the selected tag and submit the form
+                if let Ok(Some(form)) = select.closest("form") {
+                    if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
+                        let document = leptos::prelude::document();
+                        if let Ok(input) = document.create_element("input") {
+                            let _ = input.set_attribute("type", "hidden");
+                            let _ = input.set_attribute("name", "t");
+                            let _ = input.set_attribute("value", &value);
+                            let _ = form.append_child(&input);
+                            let _ = form.request_submit();
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    view! {
+        <select node_ref=select_ref on:change=on_change>
+            <option value="">"Add tag..."</option>
+            {tags
+                .into_iter()
+                .map(|(id, name)| {
+                    view! { <option value=id.to_string()>{name}</option> }
+                })
+                .collect_view()}
+        </select>
+    }
+}
+
 
 #[component]
 fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
-    if selected_tag_ids.is_empty() {
-        return Either::Left(());
-    }
-
     let tags = Resource::new(|| (), |_| find_all_tags());
 
-    Either::Right(view! {
+    view! {
         <fieldset class="tag-filter">
             <legend>Tags</legend>
             <Suspense fallback=|| ()>
@@ -53,9 +90,12 @@ fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
                         let selected = selected.clone();
                         Suspend::new(async move {
                             let all_tags = tags.await;
-                            let selected_tags: Vec<_> = all_tags
+                            let (selected_tags, unselected_tags): (Vec<_>, Vec<_>) = all_tags
                                 .into_iter()
-                                .filter(|tag| selected.contains(&tag.id))
+                                .partition(|tag| selected.contains(&tag.id));
+                            let unselected: Vec<(i32, String)> = unselected_tags
+                                .into_iter()
+                                .map(|tag| (tag.id, tag.tag))
                                 .collect();
                             view! {
                                 <div class="tag-badges">
@@ -68,13 +108,14 @@ fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
                                         })
                                         .collect_view()}
                                 </div>
+                                <TagDropdown tags=unselected />
                             }
                         })
                     }
                 }
             </Suspense>
         </fieldset>
-    })
+    }
 }
 
 #[component]
