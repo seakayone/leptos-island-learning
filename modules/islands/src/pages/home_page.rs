@@ -216,7 +216,7 @@ pub fn HomePage() -> impl IntoView {
                         // There's no standard HTML way to control cursor position within an input field.
                         // The onfocus is a workaround for autofocus not positioning the cursor on the end of the value
                         // on page load due to island mode. https://stackoverflow.com/questions/17780756/put-cursor-at-end-of-text-inputs-value
-                        onfocus="this.setSelectionRange(this.value.length,this.value.length);"
+                        // onfocus="this.setSelectionRange(this.value.length,this.value.length);"
                         autofocus
                         oninput="this.form.requestSubmit()"
                     />
