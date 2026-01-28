@@ -150,11 +150,16 @@ pub fn HomePage() -> impl IntoView {
                 .map(|tag| (tag.id, tag.tag))
                 .collect();
             if todos.is_empty() {
-                Either::Right(view! { <p class="border p-4 mt-4">"No todos found matching that search."</p> })
+                Either::Right(view! {
+                    <fieldset class="border p-4 mt-4">
+                        <legend class="px-2 font-bold">"Results"</legend>
+                        <p>"No todos found matching that search."</p>
+                    </fieldset>
+                })
             } else {
                     Either::Left(view! {
-                        <div>
-                            <h1 class="mt-8 mb-2">"Results"</h1>
+                        <fieldset class="border p-4 mt-4">
+                            <legend class="px-2 font-bold">"Results"</legend>
                             <table class="w-full border-collapse">
                                 <thead>
                                     <th class="border p-2 text-left font-bold">"ID"</th>
@@ -188,7 +193,7 @@ pub fn HomePage() -> impl IntoView {
                                     </For>
                                 </tbody>
                             </table>
-                        </div>
+                        </fieldset>
                     })
             }
         })
