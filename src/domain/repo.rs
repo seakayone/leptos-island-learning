@@ -31,6 +31,10 @@ pub async fn find_tag_by_id(id: i32) -> Option<Tag> {
     TAGS.iter().find(|t| t.id == id).cloned()
 }
 
+pub async fn find_all_tags() -> Vec<Tag> {
+    TAGS.clone()
+}
+
 pub async fn find_tags_by_todo_id(todo_id: i32) -> Vec<Tag> {
     let Some(todo) = find_todo_by_id(todo_id).await else {
         return vec![];
@@ -48,6 +52,7 @@ pub async fn find_tags_by_todo_id(todo_id: i32) -> Vec<Tag> {
 pub async fn find_todos_by_search_term(
     search_term: String,
     done_filter: Option<bool>,
+    tag_ids: Vec<i32>,
 ) -> Result<Vec<Todo>, ServerFnError> {
     let search_lower = search_term.to_lowercase();
     Ok(TODOS
@@ -56,6 +61,12 @@ pub async fn find_todos_by_search_term(
         .filter(|t| match done_filter {
             Some(done) => t.done == done,
             None => true,
+        })
+        .filter(|t| {
+            if tag_ids.is_empty() {
+                return true;
+            }
+            tag_ids.iter().any(|tag_id| t.tag_ids.contains(tag_id))
         })
         .cloned()
         .collect())
