@@ -4,5 +4,5 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-leptos = { workspace = true }
-serde = { workspace = true }
+leptos = { version = "0.8.0" }
+serde = { version = "1.0.228", features = ["derive"] }

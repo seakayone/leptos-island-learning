@@ -8,18 +8,18 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 domain = { path = "../domain" }
-axum = { workspace = true, optional = true }
-leptos.workspace = true
-leptos_router.workspace = true
-leptos_axum = { workspace = true, optional = true }
-leptos_meta.workspace = true
-singlestage.workspace = true
-serde.workspace = true
+axum = { version = "0.8.0", optional = true }
+leptos = { version = "0.8.0" }
+leptos_router = { version = "0.8.0" }
+leptos_axum = { version = "0.8.0", optional = true }
+leptos_meta = { version = "0.8.0" }
+singlestage = { version = "0.4.1" }
+serde = { version = "1.0.228", features = ["derive"] }
 console_error_panic_hook = { version = "0.1", optional = true }
 tokio = { version = "1", features = ["rt-multi-thread"], optional = true }
 wasm-bindgen = { version = "0.2.106", optional = true }
-web-sys = { version = "*", features = ["MediaQueryList", "HtmlDocument", "UrlSearchParams", "Window", "History"] }
-icondata.workspace = true
+web-sys = { version = "*", features = ["MediaQueryList", "HtmlDocument", "HtmlSelectElement", "UrlSearchParams", "Window", "History", "Location"] }
+icondata = "0.7.0"
 
 [features]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
@@ -31,6 +31,14 @@ ssr = [
   "leptos_meta/ssr",
   "leptos_router/ssr",
 ]
+
+# Defines a size-optimized profile for the WASM bundle in release mode
+[profile.wasm-release]
+inherits = "release"
+opt-level = 'z'
+lto = true
+codegen-units = 1
+panic = "abort"
 
 [package.metadata.leptos]
 # The name used by wasm-bindgen/cargo-leptos for the JS/WASM bundle. Defaults to the crate name

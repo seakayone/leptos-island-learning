@@ -131,7 +131,30 @@ fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
 
 #[component]
 pub fn HomePage() -> impl IntoView {
+    use leptos::wasm_bindgen::{closure::Closure, JsCast, JsValue};
+
     let query_map = use_query_map();
+
+    // Helper to parse URL params into signal values
+    fn parse_url_params() -> (String, DoneFilter, Vec<i32>) {
+        let params = web_sys::window()
+            .and_then(|w| w.location().search().ok())
+            .and_then(|s| web_sys::UrlSearchParams::new_with_str(&s).ok());
+
+        let Some(params) = params else {
+            return (String::new(), DoneFilter::All, Vec::new());
+        };
+
+        let q = params.get("q").unwrap_or_default();
+        let d = DoneFilter::from_str(params.get("d").as_deref());
+        let t: Vec<i32> = params
+            .get_all("t")
+            .iter()
+            .filter_map(|v| v.as_string()?.parse().ok())
+            .collect();
+
+        (q, d, t)
+    }
 
     // Initialize signals from URL query parameters
     let initial_q = query_map.read_untracked().get("q").unwrap_or_default();
@@ -148,7 +171,31 @@ pub fn HomePage() -> impl IntoView {
     let d = RwSignal::new(initial_d);
     let t = RwSignal::new(initial_t);
 
-    // Effect to sync signals to URL (without navigation/reload)
+    // Track whether we're updating from popstate (to avoid pushing state)
+    let is_popstate = RwSignal::new(false);
+
+    // Handle browser back/forward navigation
+    Effect::new(move |_| {
+        let closure = Closure::<dyn Fn()>::new(move || {
+            let (new_q, new_d, new_t) = parse_url_params();
+            is_popstate.set(true);
+            q.set(new_q);
+            d.set(new_d);
+            t.set(new_t);
+            is_popstate.set(false);
+        });
+
+        if let Some(window) = web_sys::window() {
+            let _ = window.add_event_listener_with_callback(
+                "popstate",
+                closure.as_ref().unchecked_ref(),
+            );
+        }
+
+        closure.forget(); // Leak closure to keep it alive
+    });
+
+    // Effect to sync signals to URL
     Effect::new(move |_| {
         let params = web_sys::UrlSearchParams::new().unwrap();
 
@@ -157,7 +204,8 @@ pub fn HomePage() -> impl IntoView {
             params.set("q", &query_val);
         }
 
-        if let Some(done_str) = d.get().to_query_value() {
+        let done_val = d.get();
+        if let Some(done_str) = done_val.to_query_value() {
             params.set("d", done_str);
         }
 
@@ -165,16 +213,17 @@ pub fn HomePage() -> impl IntoView {
             params.append("t", &tag_id.to_string());
         }
 
+        // Skip pushing state if this update came from popstate
+        if is_popstate.get_untracked() {
+            return;
+        }
+
         let query = params.to_string().as_string().unwrap_or_default();
         let url = if query.is_empty() { "/".into() } else { format!("/?{query}") };
 
         if let Some(window) = web_sys::window() {
             let _ = window.history().and_then(|history| {
-                history.replace_state_with_url(
-                    &leptos::wasm_bindgen::JsValue::NULL,
-                    "",
-                    Some(&url),
-                )
+                history.push_state_with_url(&JsValue::NULL, "", Some(&url))
             });
         }
     });

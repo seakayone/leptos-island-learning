@@ -5,12 +5,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build Commands
 
 ```bash
-# From workspace root
-cargo leptos watch -p islands    # Development with hot reload (localhost:3000)
-cargo leptos build -p islands --release  # Production build
+# From modules/islands directory
+cd modules/islands
+cargo leptos watch    # Development with hot reload (localhost:3000)
+cargo leptos build --release  # Production build
+
+# From modules/regular directory
+cd modules/regular
+cargo leptos watch    # Development with hot reload (localhost:3002)
+cargo leptos build --release  # Production build
 
 # E2E tests (requires npm install in end2end/ first)
-cargo leptos end-to-end -p islands
+cd modules/islands/end2end && npm install  # First time only
+cd modules/islands && cargo leptos end-to-end
 ```
 
 ## Prerequisites
@@ -21,13 +28,13 @@ cargo leptos end-to-end -p islands
 
 ## Project Structure
 
-This is a Rust workspace with the following layout:
+This repository contains independent Rust projects:
 
 ```
-/                          # Workspace root
-├── Cargo.toml             # Workspace manifest with shared dependencies
+/
 └── modules/
-    ├── domain/            # Business logic crate
+    ├── domain/            # Business logic crate (shared dependency)
+    │   ├── Cargo.toml
     │   └── src/
     │       ├── lib.rs     # Re-exports (Tag, Todo, repo functions)
     │       ├── todo.rs    # Todo model
@@ -45,16 +52,21 @@ This is a Rust workspace with the following layout:
     │   ├── public/        # Static assets
     │   └── end2end/       # Playwright e2e tests
     └── regular/           # Regular Leptos application (non-islands)
+        ├── Cargo.toml
+        ├── src/
+        ├── style/
+        └── public/
 ```
 
-## Workspace Dependencies
+## Dependencies
 
-Shared dependencies are defined in the root `Cargo.toml` under `[workspace.dependencies]`:
-- `leptos` - Reactive web framework
-- `serde` - Serialization
-- `singlestage` - UI component library
+Each project has its own `Cargo.toml` with explicit dependency versions:
+- `leptos` 0.8.0 - Reactive web framework
+- `serde` 1.0.228 - Serialization
+- `singlestage` 0.4.1 - UI component library
+- `icondata` 0.7.0 - Icon library
 
-Member crates use `{ workspace = true }` to inherit these versions.
+The `islands` and `regular` projects depend on `domain` via path dependency.
 
 ## Architecture
 
@@ -89,5 +101,5 @@ Leptos 0.8 project using **islands architecture** (partial hydration) with Axum 
 E2E tests use Playwright in `modules/islands/end2end/`:
 ```bash
 cd modules/islands/end2end && npm install  # First time only
-cargo leptos end-to-end -p islands
+cd modules/islands && cargo leptos end-to-end
 ```
