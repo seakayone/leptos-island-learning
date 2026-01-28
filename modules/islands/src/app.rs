@@ -34,10 +34,11 @@ pub fn App() -> impl IntoView {
     view! {
         // injects a stylesheet into the document <head>
         // id=leptos means cargo-leptos will hot-reload this stylesheet
+        <Stylesheet id="leptos" href="/pkg/regular.css" />
         <Stylesheet id="leptos" href="/pkg/islands.css" />
 
         // sets the document title
-        <Title text="Welcome to Leptos" />
+        <Title text="ISLANDS" />
 
         // content for this welcome page
         <ThemeProvider>

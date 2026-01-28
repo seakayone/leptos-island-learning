@@ -26,7 +26,7 @@ fn disable_and_submit_form(input_ref: NodeRef<leptos::html::Input>) {
     submit_form(input_ref);
 }
 
-#[island]
+#[component]
 fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
     let input_ref = NodeRef::<leptos::html::Input>::new();
 
@@ -43,7 +43,7 @@ fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
     }
 }
 
-#[island]
+#[component]
 fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
     let input_ref = NodeRef::<leptos::html::Input>::new();
 

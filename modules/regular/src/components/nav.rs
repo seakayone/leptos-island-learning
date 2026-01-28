@@ -18,7 +18,7 @@ pub fn Nav() -> impl IntoView {
     }
 }
 
-#[island]
+#[component]
 pub fn ThemeSwitcher() -> impl IntoView {
     let theme_context = expect_context::<ThemeProviderContext>();
     let prefers_dark = RwSignal::new(false);
