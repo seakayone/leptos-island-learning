@@ -26,16 +26,34 @@ pub fn HomePage() -> impl IntoView {
                 EitherOf3::B(view! { <p class="note">"No todos found matching that search."</p> })
             } else {
                 EitherOf3::C(view! {
-                    <table>
-                        <tbody>
-                            <For each=move || todos.clone() key=|todo| todo.id let:todo>
-                                <tr>
-                                    <td>{todo.id}</td>
-                                    <td>{todo.name}</td>
-                                </tr>
-                            </For>
-                        </tbody>
-                    </table>
+                    <div>
+                        <h1>Results</h1>
+                        <table>
+                            <thead>
+                                <th>ID</th>
+                                <th>DONE</th>
+                                <th>NAME</th>
+                                <th>TAGS</th>
+                            </thead>
+                            <tbody>
+                                <For each=move || todos.clone() key=|todo| todo.id let:todo>
+                                    <tr>
+                                        <td>{todo.id}</td>
+                                        <td>{todo.done}</td>
+                                        <td>{todo.name}</td>
+                                        <td>
+                                            {todo
+                                                .tag_ids
+                                                .iter()
+                                                .map(|id| id.to_string())
+                                                .collect::<Vec<_>>()
+                                                .join(",")}
+                                        </td>
+                                    </tr>
+                                </For>
+                            </tbody>
+                        </table>
+                    </div>
                 })
             }
         })
@@ -43,6 +61,7 @@ pub fn HomePage() -> impl IntoView {
 
     view! {
         <section>
+            <h1>Search</h1>
             <form method="GET" class="search">
                 <input
                     type="search"
