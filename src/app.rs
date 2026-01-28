@@ -1,7 +1,5 @@
-use crate::pages::counter_page::CounterPage;
+use crate::components::nav::Nav;
 use crate::pages::home_page::HomePage;
-use crate::pages::tabs_page::TabsPage;
-use crate::{components::nav::Nav, pages::popover_page::PopoverPage};
 use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Stylesheet, Title};
 use leptos_router::{
@@ -18,7 +16,7 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <meta charset="utf-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
                 <AutoReload options=options.clone() />
-                <HydrationScripts options islands=true islands_router=true />
+                <HydrationScripts options islands=true />
                 <MetaTags />
             </head>
             <body>

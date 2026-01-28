@@ -1,3 +1,5 @@
+use leptos::prelude::ServerFnError;
+
 use crate::domain::tags::Tag;
 use crate::domain::todo::Todo;
 use std::sync::LazyLock;
@@ -43,11 +45,11 @@ pub async fn find_tags_by_todo_id(todo_id: i32) -> Vec<Tag> {
     tags
 }
 
-pub async fn find_todos_by_search_term(search_term: &str) -> Vec<Todo> {
+pub async fn find_todos_by_search_term(search_term: String) -> Result<Vec<Todo>, ServerFnError> {
     let search_lower = search_term.to_lowercase();
-    TODOS
-        .iter()
-        .filter(|t| t.name.to_lowercase().contains(&search_lower))
-        .cloned()
-        .collect()
+    Ok(TODOS
+            .iter()
+            .filter(|t| t.name.to_lowercase().contains(&search_lower))
+            .cloned()
+            .collect())
 }

@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+input {
+  @apply border
+}
+
+.note {
+  @apply text-center 
+}
+
+td {
+  @apply min-w-1
+}
+
+table {
+  @apply min-w-2xl
+}

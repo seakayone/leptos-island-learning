@@ -7,7 +7,7 @@ pub fn Nav() -> impl IntoView {
         <nav class="flex justify-between items-center p-4">
             <ul class="flex list-none gap-4 m-0 p-0">
                 <li>
-                    <a href="/">"Home"</a>
+                    <a href="/">"Todos"</a>
                 </li>
                 <li>
                     <a href="">"Home2"</a>
