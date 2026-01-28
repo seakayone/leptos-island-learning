@@ -6,14 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # From workspace root
-cargo leptos watch -p leptos-island-learning   # Development with hot reload (localhost:3000)
-cargo leptos build -p leptos-island-learning --release  # Production build
-
-# Or from module directory
-cd modules/islands && cargo leptos watch
+cargo leptos watch -p islands    # Development with hot reload (localhost:3000)
+cargo leptos build -p islands --release  # Production build
 
 # E2E tests (requires npm install in end2end/ first)
-cd modules/islands && cargo leptos end-to-end
+cargo leptos end-to-end -p islands
 ```
 
 ## Prerequisites
@@ -36,17 +33,18 @@ This is a Rust workspace with the following layout:
     │       ├── todo.rs    # Todo model
     │       ├── tags.rs    # Tag model
     │       └── repo.rs    # In-memory repository
-    └── islands/           # Leptos islands application
-        ├── Cargo.toml
-        ├── src/
-        │   ├── app.rs     # Root App component, HTML shell, router
-        │   ├── lib.rs     # WASM hydration entry point
-        │   ├── main.rs    # Axum server entry point
-        │   ├── pages/     # Page components (HomePage)
-        │   └── components/# UI components (Nav, ThemeSwitcher)
-        ├── style/         # Tailwind CSS
-        ├── public/        # Static assets
-        └── end2end/       # Playwright e2e tests
+    ├── islands/           # Leptos islands application
+    │   ├── Cargo.toml
+    │   ├── src/
+    │   │   ├── app.rs     # Root App component, HTML shell, router
+    │   │   ├── lib.rs     # WASM hydration entry point
+    │   │   ├── main.rs    # Axum server entry point
+    │   │   ├── pages/     # Page components (HomePage)
+    │   │   └── components/# UI components (Nav, ThemeSwitcher)
+    │   ├── style/         # Tailwind CSS
+    │   ├── public/        # Static assets
+    │   └── end2end/       # Playwright e2e tests
+    └── regular/           # Regular Leptos application (non-islands)
 ```
 
 ## Workspace Dependencies
@@ -54,12 +52,13 @@ This is a Rust workspace with the following layout:
 Shared dependencies are defined in the root `Cargo.toml` under `[workspace.dependencies]`:
 - `leptos` - Reactive web framework
 - `serde` - Serialization
+- `singlestage` - UI component library
 
 Member crates use `{ workspace = true }` to inherit these versions.
 
 ## Architecture
 
-This is a Leptos 0.8 project using **islands architecture** (partial hydration) with Axum as the backend server.
+Leptos 0.8 project using **islands architecture** (partial hydration) with Axum as the backend server.
 
 ### Islands Pattern
 
@@ -90,5 +89,5 @@ This is a Leptos 0.8 project using **islands architecture** (partial hydration) 
 E2E tests use Playwright in `modules/islands/end2end/`:
 ```bash
 cd modules/islands/end2end && npm install  # First time only
-cd modules/islands && cargo leptos end-to-end
+cargo leptos end-to-end -p islands
 ```

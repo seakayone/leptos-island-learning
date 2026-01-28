@@ -1,5 +1,5 @@
 [package]
-name = "leptos-island-learning"
+name = "islands"
 version = "0.1.0"
 edition = "2021"
 
@@ -18,7 +18,7 @@ tokio = { version = "1", features = ["rt-multi-thread"], optional = true }
 wasm-bindgen = { version = "0.2.106", optional = true }
 web-sys = { version = "*", features = ["MediaQueryList", "HtmlDocument"] }
 serde = { workspace = true }
-singlestage = { version = "0.4.1", features = ["islands"] }
+singlestage = { workspace = true, features = ["islands"] }
 icondata = "0.7.0"
 
 [features]
@@ -34,7 +34,7 @@ ssr = [
 
 [package.metadata.leptos]
 # The name used by wasm-bindgen/cargo-leptos for the JS/WASM bundle. Defaults to the crate name
-output-name = "leptos-island-learning"
+output-name = "islands"
 
 # The site root folder is where cargo-leptos generate all output. WARNING: all content of this folder will be erased on a rebuild. Use it in your server setup.
 site-root = "target/site"

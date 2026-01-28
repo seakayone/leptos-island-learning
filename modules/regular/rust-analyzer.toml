@@ -1,0 +1,4 @@
+[rustfmt]
+# use leptosfmt https://github.com/bram209/leptosfmt?tab=readme-ov-file#configure-ra
+overrideCommand = ["leptosfmt", "--stdin", "--rustfmt"]
+# (optional) other config...
