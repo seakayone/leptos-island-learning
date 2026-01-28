@@ -2,6 +2,67 @@ use leptos::{either::Either, prelude::*};
 use leptos_router::hooks::use_query_map;
 
 use crate::domain::repo::{find_all_tags, find_todos_by_search_term};
+use singlestage::Badge;
+
+#[component]
+fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
+    if selected_tag_ids.is_empty() {
+        return Either::Left(());
+    }
+
+    let tags = Resource::new(|| (), |_| find_all_tags());
+
+    Either::Right(view! {
+        <fieldset class="tag-filter">
+            <legend>Tags</legend>
+            <Suspense fallback=|| ()>
+                {
+                    let selected = selected_tag_ids.clone();
+                    move || {
+                        let selected = selected.clone();
+                        Suspend::new(async move {
+                            let all_tags = tags.await;
+                            let selected_tags: Vec<_> = all_tags
+                                .into_iter()
+                                .filter(|tag| selected.contains(&tag.id))
+                                .collect();
+                            view! {
+                                <div class="tag-badges">
+                                    {selected_tags
+                                        .into_iter()
+                                        .map(|tag| {
+                                            let tag_id = tag.id;
+                                            view! {
+                                                <span
+                                                    data-tag-id=tag_id
+                                                    onclick="
+                                                        const form = this.closest('form');
+                                                        const tagId = this.dataset.tagId;
+                                                        const existing = form.querySelector(`input[name='t'][value='${tagId}']`);
+                                                        if (existing) {
+                                                            existing.remove();
+                                                        }
+                                                        form.requestSubmit();
+                                                    "
+                                                >
+                                                    <Badge variant="secondary" class="cursor-pointer">
+                                                        {tag.tag}
+                                                        " ×"
+                                                    </Badge>
+                                                    <input type="hidden" name="t" value=tag_id.to_string() />
+                                                </span>
+                                            }
+                                        })
+                                        .collect_view()}
+                                </div>
+                            }
+                        })
+                    }
+                }
+            </Suspense>
+        </fieldset>
+    })
+}
 
 #[component]
 pub fn HomePage() -> impl IntoView {
@@ -31,8 +92,6 @@ pub fn HomePage() -> impl IntoView {
            find_todos_by_search_term(q.unwrap_or_default(), done_filter, tag_ids).await
         },
     );
-
-    let tags = Resource::new(|| (), |_| find_all_tags());
 
     let view = move || {
         Suspend::new(async move {
@@ -118,49 +177,7 @@ pub fn HomePage() -> impl IntoView {
                         Not Done
                     </label>
                 </fieldset>
-                <Show when=move || !t().is_empty()>
-                    <fieldset class="tag-filter">
-                        <legend>Tags</legend>
-                        <Suspense fallback=|| ()>
-                            {move || Suspend::new(async move {
-                                let all_tags = tags.await;
-                                let selected = t();
-                                let selected_tags: Vec<_> = all_tags
-                                    .into_iter()
-                                    .filter(|tag| selected.contains(&tag.id))
-                                    .collect();
-                                view! {
-                                    <div class="tag-badges">
-                                        {selected_tags
-                                            .into_iter()
-                                            .map(|tag| {
-                                                let tag_id = tag.id;
-                                                view! {
-                                                    <span
-                                                        class="tag-badge selected"
-                                                        data-tag-id=tag_id
-                                                        onclick="
-                                                            const form = this.closest('form');
-                                                            const tagId = this.dataset.tagId;
-                                                            const existing = form.querySelector(`input[name='t'][value='${tagId}']`);
-                                                            if (existing) {
-                                                                existing.remove();
-                                                            }
-                                                            form.requestSubmit();
-                                                        "
-                                                    >
-                                                        {tag.tag}
-                                                        <input type="hidden" name="t" value=tag_id.to_string() />
-                                                    </span>
-                                                }
-                                            })
-                                            .collect_view()}
-                                    </div>
-                                }
-                            })}
-                        </Suspense>
-                    </fieldset>
-                </Show>
+                <TagFilter selected_tag_ids=t() />
             </form>
         </section>
         <Suspense fallback=|| view! { <div>"Loading..."</div> }>{view}</Suspense>
