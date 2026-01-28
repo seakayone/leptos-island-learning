@@ -33,6 +33,7 @@ fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
     }
 }
 
+
 #[component]
 fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
     if selected_tag_ids.is_empty() {
@@ -152,6 +153,10 @@ pub fn HomePage() -> impl IntoView {
                     type="search"
                     name="q"
                     value=q
+                    // There's no standard HTML way to control cursor position within an input field.
+                    // The onfocus is a workaround for autofocus not positioning the cursor on the end of the value
+                    // on page load due to island mode. https://stackoverflow.com/questions/17780756/put-cursor-at-end-of-text-inputs-value
+                    // onfocus="this.setSelectionRange(this.value.length,this.value.length);"
                     autofocus
                     oninput="this.form.requestSubmit()"
                 />
