@@ -4,56 +4,72 @@ use singlestage::Badge;
 
 use domain::{find_all_tags, find_todos_by_search_term};
 
-/// Submits the parent form of the given input.
-fn submit_form(input_ref: NodeRef<leptos::html::Input>) {
-    use leptos::wasm_bindgen::JsCast;
-    use leptos::web_sys::HtmlFormElement;
+#[derive(Clone, Debug, PartialEq)]
+pub enum DoneFilter {
+    All,
+    Done,
+    Pending,
+}
 
-    if let Some(input) = input_ref.get() {
-        if let Ok(Some(form)) = input.closest("form") {
-            if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
-                let _ = form.request_submit();
-            }
+impl DoneFilter {
+    fn from_str(s: Option<&str>) -> Self {
+        match s {
+            Some("true") => Self::Done,
+            Some("false") => Self::Pending,
+            _ => Self::All,
+        }
+    }
+
+    fn to_query_value(&self) -> Option<&'static str> {
+        match self {
+            Self::All => None,
+            Self::Done => Some("true"),
+            Self::Pending => Some("false"),
+        }
+    }
+
+    fn to_bool_filter(&self) -> Option<bool> {
+        match self {
+            Self::All => None,
+            Self::Done => Some(true),
+            Self::Pending => Some(false),
         }
     }
 }
 
-/// Disables the input and submits its parent form.
-fn disable_and_submit_form(input_ref: NodeRef<leptos::html::Input>) {
-    if let Some(input) = input_ref.get() {
-        input.set_disabled(true);
-    }
-    submit_form(input_ref);
-}
-
 #[component]
-fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
-    let input_ref = NodeRef::<leptos::html::Input>::new();
+fn TagBadge(tag_id: i32, tag_name: String, selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
+    let on_click = move |_| {
+        selected_tags.update(|tags| {
+            tags.retain(|&id| id != tag_id);
+        });
+    };
 
     view! {
-        <Badge
-            variant="outline"
-            on:click=move |_| disable_and_submit_form(input_ref)
-            class="cursor-pointer"
-        >
+        <Badge variant="outline" on:click=on_click class="cursor-pointer">
             {tag_name.clone()}
             <span class="font-bold">"×"</span>
-            <input type="hidden" name="t" value=tag_id.to_string() node_ref=input_ref />
         </Badge>
     }
 }
 
 #[component]
-fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
-    let input_ref = NodeRef::<leptos::html::Input>::new();
-
+fn TagDropdown(tags: Vec<(i32, String)>, selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
     let on_change = move |ev: leptos::ev::Event| {
         let value = event_target_value(&ev);
-        if !value.is_empty() {
-            if let Some(input) = input_ref.get() {
-                input.set_value(&value);
+        if let Ok(id) = value.parse::<i32>() {
+            selected_tags.update(|tags| {
+                if !tags.contains(&id) {
+                    tags.push(id);
+                }
+            });
+        }
+        // Reset select to placeholder
+        if let Some(target) = ev.target() {
+            use leptos::wasm_bindgen::JsCast;
+            if let Some(select) = target.dyn_ref::<web_sys::HtmlSelectElement>() {
+                select.set_value("");
             }
-            submit_form(input_ref);
         }
     };
 
@@ -67,47 +83,47 @@ fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
                 })
                 .collect_view()}
         </select>
-        <input type="hidden" name="t" node_ref=input_ref />
     }
 }
 
 #[component]
-fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
+fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
     let tags = Resource::new(|| (), |_| find_all_tags());
 
     view! {
         <fieldset class="border p-4 flex flex-wrap items-center gap-2">
             <legend class="px-2 font-bold">Tags</legend>
             <Suspense fallback=|| ()>
-                {
-                    let selected = selected_tag_ids.clone();
-                    move || {
-                        let selected = selected.clone();
-                        Suspend::new(async move {
-                            let all_tags = tags.await;
-                            let (selected_tags, unselected_tags): (Vec<_>, Vec<_>) = all_tags
-                                .into_iter()
-                                .partition(|tag| selected.contains(&tag.id));
-                            let unselected: Vec<(i32, String)> = unselected_tags
-                                .into_iter()
-                                .map(|tag| (tag.id, tag.tag))
-                                .collect();
-                            view! {
-                                <div class="flex flex-wrap gap-2">
-                                    {selected_tags
-                                        .into_iter()
-                                        .map(|tag| {
-                                            view! {
-                                                <TagBadge tag_id=tag.id tag_name=tag.tag.clone() />
-                                            }
-                                        })
-                                        .collect_view()}
-                                </div>
-                                <TagDropdown tags=unselected />
-                            }
-                        })
-                    }
-                }
+                {move || {
+                    Suspend::new(async move {
+                        let all_tags = tags.await;
+                        let selected = selected_tags.get();
+                        let (selected_tags_data, unselected_tags): (Vec<_>, Vec<_>) = all_tags
+                            .into_iter()
+                            .partition(|tag| selected.contains(&tag.id));
+                        let unselected: Vec<(i32, String)> = unselected_tags
+                            .into_iter()
+                            .map(|tag| (tag.id, tag.tag))
+                            .collect();
+                        view! {
+                            <div class="flex flex-wrap gap-2">
+                                {selected_tags_data
+                                    .into_iter()
+                                    .map(|tag| {
+                                        view! {
+                                            <TagBadge
+                                                tag_id=tag.id
+                                                tag_name=tag.tag.clone()
+                                                selected_tags=selected_tags
+                                            />
+                                        }
+                                    })
+                                    .collect_view()}
+                            </div>
+                            <TagDropdown tags=unselected selected_tags=selected_tags />
+                        }
+                    })
+                }}
             </Suspense>
         </fieldset>
     }
@@ -117,28 +133,56 @@ fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
 pub fn HomePage() -> impl IntoView {
     let query_map = use_query_map();
 
-    let q = move || query_map.read().get("q");
-    let d = move || query_map.read().get("d");
-    let t = move || {
-        query_map
-            .read()
-            .get_all("t")
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|s| s.parse::<i32>().ok())
-            .collect::<Vec<_>>()
-    };
+    // Initialize signals from URL query parameters
+    let initial_q = query_map.read_untracked().get("q").unwrap_or_default();
+    let initial_d = DoneFilter::from_str(query_map.read_untracked().get("d").as_deref());
+    let initial_t: Vec<i32> = query_map
+        .read_untracked()
+        .get_all("t")
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|s| s.parse::<i32>().ok())
+        .collect();
 
-    let done_filter = move || match d().as_deref() {
-        Some("true") => Some(true),
-        Some("false") => Some(false),
-        _ => None,
-    };
+    let q = RwSignal::new(initial_q);
+    let d = RwSignal::new(initial_d);
+    let t = RwSignal::new(initial_t);
+
+    // Effect to sync signals to URL (without navigation/reload)
+    Effect::new(move |_| {
+        let params = web_sys::UrlSearchParams::new().unwrap();
+
+        let query_val = q.get();
+        if !query_val.is_empty() {
+            params.set("q", &query_val);
+        }
+
+        if let Some(done_str) = d.get().to_query_value() {
+            params.set("d", done_str);
+        }
+
+        for tag_id in t.get() {
+            params.append("t", &tag_id.to_string());
+        }
+
+        let query = params.to_string().as_string().unwrap_or_default();
+        let url = if query.is_empty() { "/".into() } else { format!("/?{query}") };
+
+        if let Some(window) = web_sys::window() {
+            let _ = window.history().and_then(|history| {
+                history.replace_state_with_url(
+                    &leptos::wasm_bindgen::JsValue::NULL,
+                    "",
+                    Some(&url),
+                )
+            });
+        }
+    });
 
     let data = Resource::new(
-        move || (q(), done_filter(), t()),
-        |(q, done_filter, tag_ids)| async move {
-            find_todos_by_search_term(q.unwrap_or_default(), done_filter, tag_ids).await
+        move || (q.get(), d.get(), t.get()),
+        |(query, done_filter, tag_ids)| async move {
+            find_todos_by_search_term(query, done_filter.to_bool_filter(), tag_ids).await
         },
     );
 
@@ -204,21 +248,17 @@ pub fn HomePage() -> impl IntoView {
 
     view! {
         <section class="mb-8">
-            <form method="GET" class="flex flex-col gap-4">
+            <div class="flex flex-col gap-4">
                 <fieldset class="border p-4 flex gap-4 items-center">
                     <legend class="px-2 font-bold">"Search"</legend>
                     <input
                         type="search"
-                        name="q"
-                        value=q
+                        prop:value=move || q.get()
+                        on:input=move |ev| q.set(event_target_value(&ev))
                         placeholder="Type to search"
                         class="p-2 border"
-                        // There's no standard HTML way to control cursor position within an input field.
-                        // The onfocus is a workaround for autofocus not positioning the cursor on the end of the value
-                        // on page load due to island mode. https://stackoverflow.com/questions/17780756/put-cursor-at-end-of-text-inputs-value
                         onfocus="this.setSelectionRange(this.value.length,this.value.length);"
                         autofocus
-                        oninput="this.form.requestSubmit()"
                     />
                 </fieldset>
                 <fieldset class="border p-4 flex gap-4 items-center">
@@ -227,9 +267,8 @@ pub fn HomePage() -> impl IntoView {
                         <input
                             type="radio"
                             name="d"
-                            value=""
-                            checked=move || d().is_none() || d().as_deref() == Some("")
-                            onchange="this.form.requestSubmit()"
+                            checked=move || d.get() == DoneFilter::All
+                            on:change=move |_| d.set(DoneFilter::All)
                         />
                         "All"
                     </label>
@@ -237,9 +276,8 @@ pub fn HomePage() -> impl IntoView {
                         <input
                             type="radio"
                             name="d"
-                            value="true"
-                            checked=move || d().as_deref() == Some("true")
-                            onchange="this.form.requestSubmit()"
+                            checked=move || d.get() == DoneFilter::Done
+                            on:change=move |_| d.set(DoneFilter::Done)
                         />
                         "Done"
                     </label>
@@ -247,15 +285,14 @@ pub fn HomePage() -> impl IntoView {
                         <input
                             type="radio"
                             name="d"
-                            value="false"
-                            checked=move || d().as_deref() == Some("false")
-                            onchange="this.form.requestSubmit()"
+                            checked=move || d.get() == DoneFilter::Pending
+                            on:change=move |_| d.set(DoneFilter::Pending)
                         />
                         "Pending"
                     </label>
                 </fieldset>
-                <TagFilter selected_tag_ids=t() />
-            </form>
+                <TagFilter selected_tags=t />
+            </div>
         </section>
         <Suspense fallback=|| {
             view! { <div class="mt-4 p-4 border">"Loading..."</div> }
