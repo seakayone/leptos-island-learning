@@ -4,28 +4,29 @@ use singlestage::Badge;
 
 use crate::domain::repo::{find_all_tags, find_todos_by_search_term};
 
-#[island]
-fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
+/// Disables the input and submits its parent form.
+fn disable_and_submit_form(input_ref: NodeRef<leptos::html::Input>) {
     use leptos::wasm_bindgen::JsCast;
     use leptos::web_sys::{HtmlFormElement, HtmlInputElement};
 
-    let input_ref = NodeRef::<leptos::html::Input>::new();
+    if let Some(input) = input_ref.get() {
+        let input: &HtmlInputElement = &input;
+        input.set_disabled(true);
 
-    let on_click = move |_| {
-        if let Some(input) = input_ref.get() {
-            let input: &HtmlInputElement = &input;
-            input.set_disabled(true);
-
-            if let Ok(Some(form)) = input.closest("form") {
-                if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
-                    let _ = form.request_submit();
-                }
+        if let Ok(Some(form)) = input.closest("form") {
+            if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
+                let _ = form.request_submit();
             }
         }
-    };
+    }
+}
+
+#[island]
+fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
+    let input_ref = NodeRef::<leptos::html::Input>::new();
 
     view! {
-        <Badge on:click=on_click class="cursor-pointer">
+        <Badge on:click=move |_| disable_and_submit_form(input_ref) class="cursor-pointer">
             {tag_name.clone()}
             <span class="font-bold">"×"</span>
             <input type="hidden" name="t" value=tag_id.to_string() node_ref=input_ref />
