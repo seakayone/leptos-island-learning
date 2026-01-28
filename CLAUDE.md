@@ -5,9 +5,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build Commands
 
 ```bash
-cargo leptos watch           # Development with hot reload (runs on localhost:3000)
-cargo leptos build --release # Production build
-cargo leptos end-to-end      # Run Playwright e2e tests (requires npm install in end2end/ first)
+# From workspace root
+cargo leptos watch -p leptos-island-learning   # Development with hot reload (localhost:3000)
+cargo leptos build -p leptos-island-learning --release  # Production build
+
+# Or from module directory
+cd modules/islands && cargo leptos watch
+
+# E2E tests (requires npm install in end2end/ first)
+cd modules/islands && cargo leptos end-to-end
 ```
 
 ## Prerequisites
@@ -15,6 +21,28 @@ cargo leptos end-to-end      # Run Playwright e2e tests (requires npm install in
 - Rust nightly: `rustup toolchain install nightly --allow-downgrade`
 - WASM target: `rustup target add wasm32-unknown-unknown`
 - cargo-leptos: `cargo install cargo-leptos --locked`
+
+## Project Structure
+
+This is a Rust workspace with the following layout:
+
+```
+/                          # Workspace root
+├── Cargo.toml             # Workspace manifest
+└── modules/
+    └── islands/           # Leptos islands application
+        ├── Cargo.toml
+        ├── src/
+        │   ├── app.rs     # Root App component, HTML shell, router
+        │   ├── lib.rs     # WASM hydration entry point
+        │   ├── main.rs    # Axum server entry point
+        │   ├── pages/     # Page components (HomePage)
+        │   ├── components/# UI components (Nav, ThemeSwitcher)
+        │   └── domain/    # Business logic (Todo/Tag models, repository)
+        ├── style/         # Tailwind CSS
+        ├── public/        # Static assets
+        └── end2end/       # Playwright e2e tests
+```
 
 ## Architecture
 
@@ -26,15 +54,6 @@ This is a Leptos 0.8 project using **islands architecture** (partial hydration) 
 - The `hydrate` feature compiles to WASM for client-side interactivity
 - The `ssr` feature enables Axum server-side rendering
 - Islands reduce JavaScript payload by only hydrating interactive components
-
-### Code Structure
-
-- **`src/app.rs`**: Root App component, HTML shell, and router setup
-- **`src/pages/`**: Page components (HomePage handles search/filter UI)
-- **`src/components/`**: Reusable UI components (Nav with ThemeSwitcher island)
-- **`src/domain/`**: Business logic - Todo/Tag models and in-memory repository
-- **`src/lib.rs`**: WASM hydration entry point
-- **`src/main.rs`**: Axum server entry point
 
 ### Key Libraries
 
@@ -55,8 +74,8 @@ This is a Leptos 0.8 project using **islands architecture** (partial hydration) 
 
 ## Testing
 
-E2E tests use Playwright in `end2end/`:
+E2E tests use Playwright in `modules/islands/end2end/`:
 ```bash
-cd end2end && npm install  # First time only
-cargo leptos end-to-end
+cd modules/islands/end2end && npm install  # First time only
+cd modules/islands && cargo leptos end-to-end
 ```
