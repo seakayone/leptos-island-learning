@@ -1,70 +1,54 @@
 use leptos::{either::Either, prelude::*};
-use leptos_router::hooks::use_query_map;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use singlestage::Badge;
 
 use domain::{find_all_tags, find_todos_by_search_term};
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum DoneFilter {
-    All,
-    Done,
-    Pending,
+fn parse_done_filter(s: Option<&str>) -> Option<bool> {
+    match s {
+        Some("true") => Some(true),
+        Some("false") => Some(false),
+        _ => None,
+    }
 }
 
-impl DoneFilter {
-    fn from_str(s: Option<&str>) -> Self {
-        match s {
-            Some("true") => Self::Done,
-            Some("false") => Self::Pending,
-            _ => Self::All,
-        }
+fn build_url(q: &str, d: Option<bool>, t: &[i32]) -> String {
+    let mut params = Vec::new();
+    if !q.is_empty() {
+        params.push(format!("q={}", urlencoding::encode(q)));
     }
-
-    fn to_query_value(&self) -> Option<&'static str> {
-        match self {
-            Self::All => None,
-            Self::Done => Some("true"),
-            Self::Pending => Some("false"),
-        }
+    if let Some(done) = d {
+        params.push(format!("d={}", done));
     }
-
-    fn to_bool_filter(&self) -> Option<bool> {
-        match self {
-            Self::All => None,
-            Self::Done => Some(true),
-            Self::Pending => Some(false),
-        }
+    for tag_id in t {
+        params.push(format!("t={}", tag_id));
+    }
+    if params.is_empty() {
+        "/".to_string()
+    } else {
+        format!("/?{}", params.join("&"))
     }
 }
 
 #[component]
-fn TagBadge(tag_id: i32, tag_name: String, selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
+fn TagBadge(tag_id: i32, tag_name: String, on_remove: Callback<i32>) -> impl IntoView {
     let on_click = move |_| {
-        selected_tags.update(|tags| {
-            tags.retain(|&id| id != tag_id);
-        });
+        on_remove.run(tag_id);
     };
 
     view! {
         <span on:click=on_click class="cursor-pointer">
-            <Badge variant="outline">
-                {tag_name.clone()}
-                <span class="font-bold">"×"</span>
-            </Badge>
+            <Badge variant="outline">{tag_name.clone()} <span class="font-bold">"×"</span></Badge>
         </span>
     }
 }
 
 #[component]
-fn TagDropdown(tags: Vec<(i32, String)>, selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
+fn TagDropdown(tags: Vec<(i32, String)>, on_add: Callback<i32>) -> impl IntoView {
     let on_change = move |ev: leptos::ev::Event| {
         let value = event_target_value(&ev);
         if let Ok(id) = value.parse::<i32>() {
-            selected_tags.update(|tags| {
-                if !tags.contains(&id) {
-                    tags.push(id);
-                }
-            });
+            on_add.run(id);
         }
         // Reset select to placeholder
         if let Some(target) = ev.target() {
@@ -89,7 +73,11 @@ fn TagDropdown(tags: Vec<(i32, String)>, selected_tags: RwSignal<Vec<i32>>) -> i
 }
 
 #[component]
-fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
+fn TagFilter(
+    selected_tags: Memo<Vec<i32>>,
+    on_add_tag: Callback<i32>,
+    on_remove_tag: Callback<i32>,
+) -> impl IntoView {
     let tags = Resource::new(|| (), |_| find_all_tags());
 
     view! {
@@ -97,8 +85,9 @@ fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
             <legend class="px-2 font-bold">Tags</legend>
             <Suspense fallback=|| ()>
                 {move || {
-                    // Read signal here (in tracked closure), not inside async block
                     let selected = selected_tags.get();
+                    let on_add = on_add_tag;
+                    let on_remove = on_remove_tag;
                     Suspend::new(async move {
                         let all_tags = tags.await;
                         let (selected_tags_data, unselected_tags): (Vec<_>, Vec<_>) = all_tags
@@ -117,13 +106,13 @@ fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
                                             <TagBadge
                                                 tag_id=tag.id
                                                 tag_name=tag.tag.clone()
-                                                selected_tags=selected_tags
+                                                on_remove=on_remove
                                             />
                                         }
                                     })
                                     .collect_view()}
                             </div>
-                            <TagDropdown tags=unselected selected_tags=selected_tags />
+                            <TagDropdown tags=unselected on_add=on_add />
                         }
                     })
                 }}
@@ -134,111 +123,61 @@ fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
 
 #[component]
 pub fn HomePage() -> impl IntoView {
-    use leptos::wasm_bindgen::{closure::Closure, JsCast, JsValue};
-
     let query_map = use_query_map();
+    let navigate = use_navigate();
 
-    // Helper to parse URL params into signal values
-    fn parse_url_params() -> (String, DoneFilter, Vec<i32>) {
-        let params = web_sys::window()
-            .and_then(|w| w.location().search().ok())
-            .and_then(|s| web_sys::UrlSearchParams::new_with_str(&s).ok());
-
-        let Some(params) = params else {
-            return (String::new(), DoneFilter::All, Vec::new());
-        };
-
-        let q = params.get("q").unwrap_or_default();
-        let d = DoneFilter::from_str(params.get("d").as_deref());
-        let t: Vec<i32> = params
+    // Derive state reactively from URL query parameters
+    let q = Memo::new(move |_| query_map.read().get("q").unwrap_or_default());
+    let d = Memo::new(move |_| parse_done_filter(query_map.read().get("d").as_deref()));
+    let t = Memo::new(move |_| {
+        query_map
+            .read()
             .get_all("t")
-            .iter()
-            .filter_map(|v| v.as_string()?.parse().ok())
-            .collect();
-
-        (q, d, t)
-    }
-
-    // Initialize signals from URL query parameters
-    let initial_q = query_map.read_untracked().get("q").unwrap_or_default();
-    let initial_d = DoneFilter::from_str(query_map.read_untracked().get("d").as_deref());
-    let initial_t: Vec<i32> = query_map
-        .read_untracked()
-        .get_all("t")
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|s| s.parse::<i32>().ok())
-        .collect();
-
-    let q = RwSignal::new(initial_q);
-    let d = RwSignal::new(initial_d);
-    let t = RwSignal::new(initial_t);
-
-    // Track whether we're updating from popstate (to avoid pushing state)
-    let is_popstate = RwSignal::new(false);
-
-    // Handle browser back/forward navigation
-    Effect::new(move |_| {
-        let closure = Closure::<dyn Fn()>::new(move || {
-            let (new_q, new_d, new_t) = parse_url_params();
-            is_popstate.set(true);
-            q.set(new_q);
-            d.set(new_d);
-            t.set(new_t);
-            is_popstate.set(false);
-        });
-
-        if let Some(window) = web_sys::window() {
-            let _ = window.add_event_listener_with_callback(
-                "popstate",
-                closure.as_ref().unchecked_ref(),
-            );
-        }
-
-        closure.forget(); // Leak closure to keep it alive
-    });
-
-    // Effect to sync signals to URL
-    Effect::new(move |_| {
-        let params = web_sys::UrlSearchParams::new().unwrap();
-
-        let query_val = q.get();
-        if !query_val.is_empty() {
-            params.set("q", &query_val);
-        }
-
-        let done_val = d.get();
-        if let Some(done_str) = done_val.to_query_value() {
-            params.set("d", done_str);
-        }
-
-        for tag_id in t.get() {
-            params.append("t", &tag_id.to_string());
-        }
-
-        // Skip pushing state if this update came from popstate
-        if is_popstate.get_untracked() {
-            return;
-        }
-
-        let query = params.to_string().as_string().unwrap_or_default();
-        let url = if query.is_empty() { "/".into() } else { format!("/?{query}") };
-
-        if let Some(window) = web_sys::window() {
-            let _ = window.history().and_then(|history| {
-                history.push_state_with_url(&JsValue::NULL, "", Some(&url))
-            });
-        }
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|s| s.parse::<i32>().ok())
+            .collect::<Vec<i32>>()
     });
 
     let data = Resource::new(
         move || (q.get(), d.get(), t.get()),
         |(query, done_filter, tag_ids)| async move {
-            find_todos_by_search_term(query, done_filter.to_bool_filter(), tag_ids).await
+            find_todos_by_search_term(query, done_filter, tag_ids).await
         },
     );
 
     let tags = Resource::new(|| (), |_| find_all_tags());
+
+    // Callbacks for updating URL
+    let nav = navigate.clone();
+    let set_q = Callback::new(move |new_q: String| {
+        let url = build_url(&new_q, d.get(), &t.get());
+        nav(&url, Default::default());
+    });
+
+    let nav = navigate.clone();
+    let set_d = Callback::new(move |new_d: Option<bool>| {
+        let url = build_url(&q.get(), new_d, &t.get());
+        nav(&url, Default::default());
+    });
+
+    let nav = navigate.clone();
+    let on_add_tag = Callback::new(move |tag_id: i32| {
+        let mut tags = t.get();
+        if !tags.contains(&tag_id) {
+            tags.push(tag_id);
+        }
+        let url = build_url(&q.get(), d.get(), &tags);
+        nav(&url, Default::default());
+    });
+
+    let nav = navigate;
+    let on_remove_tag = Callback::new(move |tag_id: i32| {
+        let mut tags = t.get();
+        tags.retain(|&id| id != tag_id);
+        let url = build_url(&q.get(), d.get(), &tags);
+        nav(&url, Default::default());
+    });
 
     let view = move || {
         Suspend::new(async move {
@@ -306,10 +245,9 @@ pub fn HomePage() -> impl IntoView {
                     <input
                         type="search"
                         prop:value=move || q.get()
-                        on:input=move |ev| q.set(event_target_value(&ev))
+                        on:input=move |ev| set_q.run(event_target_value(&ev))
                         placeholder="Type to search"
                         class="p-2 border"
-                        onfocus="this.setSelectionRange(this.value.length,this.value.length);"
                         autofocus
                     />
                 </fieldset>
@@ -319,8 +257,8 @@ pub fn HomePage() -> impl IntoView {
                         <input
                             type="radio"
                             name="d"
-                            checked=move || d.get() == DoneFilter::All
-                            on:change=move |_| d.set(DoneFilter::All)
+                            prop:checked=move || d.get().is_none()
+                            on:change=move |_| set_d.run(None)
                         />
                         "All"
                     </label>
@@ -328,8 +266,8 @@ pub fn HomePage() -> impl IntoView {
                         <input
                             type="radio"
                             name="d"
-                            checked=move || d.get() == DoneFilter::Done
-                            on:change=move |_| d.set(DoneFilter::Done)
+                            prop:checked=move || d.get() == Some(true)
+                            on:change=move |_| set_d.run(Some(true))
                         />
                         "Done"
                     </label>
@@ -337,13 +275,13 @@ pub fn HomePage() -> impl IntoView {
                         <input
                             type="radio"
                             name="d"
-                            checked=move || d.get() == DoneFilter::Pending
-                            on:change=move |_| d.set(DoneFilter::Pending)
+                            prop:checked=move || d.get() == Some(false)
+                            on:change=move |_| set_d.run(Some(false))
                         />
                         "Pending"
                     </label>
                 </fieldset>
-                <TagFilter selected_tags=t />
+                <TagFilter selected_tags=t on_add_tag=on_add_tag on_remove_tag=on_remove_tag />
             </div>
         </section>
         <Suspense fallback=|| {
