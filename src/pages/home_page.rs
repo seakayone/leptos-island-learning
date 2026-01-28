@@ -31,7 +31,7 @@ fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
     let input_ref = NodeRef::<leptos::html::Input>::new();
 
     view! {
-        <Badge on:click=move |_| disable_and_submit_form(input_ref) class="cursor-pointer">
+        <Badge variant="outline" on:click=move |_| disable_and_submit_form(input_ref) class="cursor-pointer">
             {tag_name.clone()}
             <span class="font-bold">"×"</span>
             <input type="hidden" name="t" value=tag_id.to_string() node_ref=input_ref />
@@ -139,9 +139,16 @@ pub fn HomePage() -> impl IntoView {
         },
     );
 
+    let tags = Resource::new(|| (), |_| find_all_tags());
+
     let view = move || {
         Suspend::new(async move {
-            let todos= data.await.unwrap();
+            let todos = data.await.unwrap();
+            let all_tags = tags.await;
+            let tag_lookup: std::collections::HashMap<i32, String> = all_tags
+                .into_iter()
+                .map(|tag| (tag.id, tag.tag))
+                .collect();
             if todos.is_empty() {
                 Either::Right(view! { <p class="border p-4 mt-4">"No todos found matching that search."</p> })
             } else {
@@ -168,12 +175,14 @@ pub fn HomePage() -> impl IntoView {
                                             </td>
                                             <td class="border p-2">{todo.name}</td>
                                             <td class="border p-2">
-                                                {todo
-                                                    .tag_ids
-                                                    .iter()
-                                                    .map(|id| id.to_string())
-                                                    .collect::<Vec<_>>()
-                                                    .join(",")}
+                                                <div class="flex flex-wrap gap-1">
+                                                    {todo
+                                                        .tag_ids
+                                                        .iter()
+                                                        .filter_map(|id| tag_lookup.get(id).cloned())
+                                                        .map(|name| view! { <Badge variant="outline">{name}</Badge> })
+                                                        .collect_view()}
+                                                </div>
                                             </td>
                                         </tr>
                                     </For>
