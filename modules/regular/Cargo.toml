@@ -20,7 +20,6 @@ tokio = { version = "1", features = ["rt-multi-thread"], optional = true }
 wasm-bindgen = { version = "0.2.106", optional = true }
 web-sys = { version = "*", features = ["MediaQueryList", "HtmlDocument", "HtmlSelectElement", "UrlSearchParams", "Window", "History", "Location"] }
 icondata = "0.7.0"
-urlencoding = "2.1"
 
 [features]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]

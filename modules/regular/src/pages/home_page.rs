@@ -13,20 +13,19 @@ fn parse_done_filter(s: Option<&str>) -> Option<bool> {
 }
 
 fn build_url(q: &str, d: Option<bool>, t: &[i32]) -> String {
-    let mut params = Vec::new();
+    let params = web_sys::UrlSearchParams::new().unwrap();
     if !q.is_empty() {
-        params.push(format!("q={}", urlencoding::encode(q)));
+        params.append("q", q);
     }
     if let Some(done) = d {
-        params.push(format!("d={}", done));
+        params.append("d", &done.to_string());
     }
     for tag_id in t {
-        params.push(format!("t={}", tag_id));
+        params.append("t", &tag_id.to_string());
     }
-    if params.is_empty() {
-        "/".to_string()
-    } else {
-        format!("/?{}", params.join("&"))
+    match params.to_string().as_string() {
+        Some(qs) if !qs.is_empty() => format!("/?{}", qs),
+        _ => "/".to_string(),
     }
 }
 
