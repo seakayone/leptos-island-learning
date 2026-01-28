@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
+use leptos_router::components::A;
 use singlestage::*;
 
 #[component]
@@ -8,7 +9,7 @@ pub fn Nav() -> impl IntoView {
         <nav class="flex justify-between items-center p-4 border-b">
             <ul class="flex list-none gap-4 m-0 p-0">
                 <li>
-                    <a href="/">"Todos"</a>
+                    <A href="/">"Todos"</A>
                 </li>
             </ul>
             <div class="ml-auto">
