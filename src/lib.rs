@@ -1,5 +1,6 @@
 pub mod app;
 pub mod components;
+pub mod domain;
 pub mod pages;
 
 #[cfg(feature = "hydrate")]

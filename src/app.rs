@@ -1,9 +1,11 @@
 use crate::pages::counter_page::CounterPage;
 use crate::pages::home_page::HomePage;
 use crate::pages::tabs_page::TabsPage;
+use crate::pages::test_page::TestPage;
 use crate::{components::nav::Nav, pages::popover_page::PopoverPage};
 use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Stylesheet, Title};
+use leptos_router::path;
 use leptos_router::{
     components::{Route, Router, Routes},
     StaticSegment,
@@ -18,7 +20,7 @@ pub fn shell(options: LeptosOptions) -> impl IntoView {
                 <meta charset="utf-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
                 <AutoReload options=options.clone() />
-                <HydrationScripts options islands=true />
+                <HydrationScripts options islands=true islands_router=true />
                 <MetaTags />
             </head>
             <body>
@@ -51,6 +53,7 @@ pub fn App() -> impl IntoView {
                         <Route path=StaticSegment("counter") view=CounterPage />
                         <Route path=StaticSegment("tabs") view=TabsPage />
                         <Route path=StaticSegment("popover") view=PopoverPage />
+                        <Route path=path!("test") view=TestPage />
                     </Routes>
                 </main>
             </Router>
