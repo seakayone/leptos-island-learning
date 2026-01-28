@@ -1,11 +1,9 @@
 use crate::pages::counter_page::CounterPage;
 use crate::pages::home_page::HomePage;
 use crate::pages::tabs_page::TabsPage;
-use crate::pages::test_page::TestPage;
 use crate::{components::nav::Nav, pages::popover_page::PopoverPage};
 use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Stylesheet, Title};
-use leptos_router::path;
 use leptos_router::{
     components::{Route, Router, Routes},
     StaticSegment,
@@ -50,10 +48,6 @@ pub fn App() -> impl IntoView {
                 <main>
                     <Routes fallback=|| "Page not found.".into_view()>
                         <Route path=StaticSegment("") view=HomePage />
-                        <Route path=StaticSegment("counter") view=CounterPage />
-                        <Route path=StaticSegment("tabs") view=TabsPage />
-                        <Route path=StaticSegment("popover") view=PopoverPage />
-                        <Route path=path!("test") view=TestPage />
                     </Routes>
                 </main>
             </Router>

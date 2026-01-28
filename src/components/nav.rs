@@ -4,22 +4,16 @@ use singlestage::{icon, Mode, Switch, ThemeProviderContext};
 #[component]
 pub fn Nav() -> impl IntoView {
     view! {
-        <nav style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem;">
-            <ul>
+        <nav class="flex justify-between items-center p-4">
+            <ul class="flex list-none gap-4 m-0 p-0">
                 <li>
                     <a href="/">"Home"</a>
                 </li>
                 <li>
-                    <a href="/counter">"Counter"</a>
-                </li>
-                <li>
-                    <a href="/tabs">"Tabs"</a>
-                </li>
-                <li>
-                    <a href="/popover">"Popover"</a>
+                    <a href="">"Home2"</a>
                 </li>
             </ul>
-            <div>
+            <div class="ml-auto">
                 <ThemeModeSwitcher />
             </div>
         </nav>
@@ -32,9 +26,9 @@ pub fn ThemeModeSwitcher() -> impl IntoView {
     let value = RwSignal::new(true);
     Effect::new(move || {
         if value.get() {
-            theme_context.mode.set(Mode::Dark);
-        } else {
             theme_context.mode.set(Mode::Light);
+        } else {
+            theme_context.mode.set(Mode::Dark);
         }
     });
 

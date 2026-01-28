@@ -10,7 +10,7 @@ pub fn Tabs(labels: Vec<String>, children: Children) -> impl IntoView {
         .map(|(index,label)| view! { <button on:click=move |_| set_selected.set(index)>{label}</button> })
         .collect_view();
     view! {
-        <div style="display: flex; width: 100%; justify-content: space-between;">{buttons}</div>
+        <div class="tabs-buttons">{buttons}</div>
         {children()}
     }
 }
@@ -20,9 +20,8 @@ pub fn Tab(index: usize, children: Children) -> impl IntoView {
     let selected = expect_context::<ReadSignal<usize>>();
     view! {
         <div
-            style:background-color="lightgreen"
-            style:padding="10px"
-            style:display=move || if selected.get() == index { "block" } else { "none" }
+            class="tab-content"
+            class:tab-content--hidden=move || selected.get() != index
         >
             {children()}
         </div>
