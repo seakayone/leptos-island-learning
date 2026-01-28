@@ -1,25 +1,60 @@
 use leptos::prelude::ServerFnError;
 
-use crate::domain::tags::Tag;
-use crate::domain::todo::Todo;
+use crate::tags::Tag;
+use crate::todo::Todo;
 use std::sync::LazyLock;
 
 static TODOS: LazyLock<Vec<Todo>> = LazyLock::new(|| {
     vec![
-        Todo { id: 1, name: "Learn Rust".to_string(), done: true, tag_ids: vec![1, 2] },
-        Todo { id: 2, name: "Build a Leptos app".to_string(), done: false, tag_ids: vec![2, 3, 4] },
-        Todo { id: 3, name: "Deploy to production".to_string(), done: false, tag_ids: vec![5] },
-        Todo { id: 4, name: "Write tests".to_string(), done: false, tag_ids: vec![1] },
+        Todo {
+            id: 1,
+            name: "Learn Rust".to_string(),
+            done: true,
+            tag_ids: vec![1, 2],
+        },
+        Todo {
+            id: 2,
+            name: "Build a Leptos app".to_string(),
+            done: false,
+            tag_ids: vec![2, 3, 4],
+        },
+        Todo {
+            id: 3,
+            name: "Deploy to production".to_string(),
+            done: false,
+            tag_ids: vec![5],
+        },
+        Todo {
+            id: 4,
+            name: "Write tests".to_string(),
+            done: false,
+            tag_ids: vec![1],
+        },
     ]
 });
 
 static TAGS: LazyLock<Vec<Tag>> = LazyLock::new(|| {
     vec![
-        Tag { id: 1, tag: "rust".to_string() },
-        Tag { id: 2, tag: "leptos".to_string() },
-        Tag { id: 3, tag: "wasm".to_string() },
-        Tag { id: 4, tag: "frontend".to_string() },
-        Tag { id: 5, tag: "backend".to_string() },
+        Tag {
+            id: 1,
+            tag: "rust".to_string(),
+        },
+        Tag {
+            id: 2,
+            tag: "leptos".to_string(),
+        },
+        Tag {
+            id: 3,
+            tag: "wasm".to_string(),
+        },
+        Tag {
+            id: 4,
+            tag: "frontend".to_string(),
+        },
+        Tag {
+            id: 5,
+            tag: "backend".to_string(),
+        },
     ]
 });
 

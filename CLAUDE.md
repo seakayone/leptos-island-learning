@@ -28,8 +28,14 @@ This is a Rust workspace with the following layout:
 
 ```
 /                          # Workspace root
-├── Cargo.toml             # Workspace manifest
+├── Cargo.toml             # Workspace manifest with shared dependencies
 └── modules/
+    ├── domain/            # Business logic crate
+    │   └── src/
+    │       ├── lib.rs     # Re-exports (Tag, Todo, repo functions)
+    │       ├── todo.rs    # Todo model
+    │       ├── tags.rs    # Tag model
+    │       └── repo.rs    # In-memory repository
     └── islands/           # Leptos islands application
         ├── Cargo.toml
         ├── src/
@@ -37,12 +43,19 @@ This is a Rust workspace with the following layout:
         │   ├── lib.rs     # WASM hydration entry point
         │   ├── main.rs    # Axum server entry point
         │   ├── pages/     # Page components (HomePage)
-        │   ├── components/# UI components (Nav, ThemeSwitcher)
-        │   └── domain/    # Business logic (Todo/Tag models, repository)
+        │   └── components/# UI components (Nav, ThemeSwitcher)
         ├── style/         # Tailwind CSS
         ├── public/        # Static assets
         └── end2end/       # Playwright e2e tests
 ```
+
+## Workspace Dependencies
+
+Shared dependencies are defined in the root `Cargo.toml` under `[workspace.dependencies]`:
+- `leptos` - Reactive web framework
+- `serde` - Serialization
+
+Member crates use `{ workspace = true }` to inherit these versions.
 
 ## Architecture
 

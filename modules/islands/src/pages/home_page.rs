@@ -2,7 +2,7 @@ use leptos::{either::Either, prelude::*};
 use leptos_router::hooks::use_query_map;
 use singlestage::Badge;
 
-use crate::domain::repo::{find_all_tags, find_todos_by_search_term};
+use domain::{find_all_tags, find_todos_by_search_term};
 
 /// Submits the parent form of the given input.
 fn submit_form(input_ref: NodeRef<leptos::html::Input>) {
@@ -31,7 +31,11 @@ fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
     let input_ref = NodeRef::<leptos::html::Input>::new();
 
     view! {
-        <Badge variant="outline" on:click=move |_| disable_and_submit_form(input_ref) class="cursor-pointer">
+        <Badge
+            variant="outline"
+            on:click=move |_| disable_and_submit_form(input_ref)
+            class="cursor-pointer"
+        >
             {tag_name.clone()}
             <span class="font-bold">"×"</span>
             <input type="hidden" name="t" value=tag_id.to_string() node_ref=input_ref />
@@ -66,7 +70,6 @@ fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
         <input type="hidden" name="t" node_ref=input_ref />
     }
 }
-
 
 #[component]
 fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
@@ -135,7 +138,7 @@ pub fn HomePage() -> impl IntoView {
     let data = Resource::new(
         move || (q(), done_filter(), t()),
         |(q, done_filter, tag_ids)| async move {
-           find_todos_by_search_term(q.unwrap_or_default(), done_filter, tag_ids).await
+            find_todos_by_search_term(q.unwrap_or_default(), done_filter, tag_ids).await
         },
     );
 
@@ -145,10 +148,8 @@ pub fn HomePage() -> impl IntoView {
         Suspend::new(async move {
             let todos = data.await.unwrap();
             let all_tags = tags.await;
-            let tag_lookup: std::collections::HashMap<i32, String> = all_tags
-                .into_iter()
-                .map(|tag| (tag.id, tag.tag))
-                .collect();
+            let tag_lookup: std::collections::HashMap<i32, String> =
+                all_tags.into_iter().map(|tag| (tag.id, tag.tag)).collect();
             if todos.is_empty() {
                 Either::Right(view! {
                     <fieldset class="border p-4 mt-4">
@@ -157,44 +158,46 @@ pub fn HomePage() -> impl IntoView {
                     </fieldset>
                 })
             } else {
-                    Either::Left(view! {
-                        <fieldset class="border p-4 mt-4">
-                            <legend class="px-2 font-bold">"Results"</legend>
-                            <table class="w-full border-collapse">
-                                <thead>
-                                    <th class="border p-2 text-left font-bold">"ID"</th>
-                                    <th class="border p-2 text-left font-bold">"DONE"</th>
-                                    <th class="border p-2 text-left font-bold">"NAME"</th>
-                                    <th class="border p-2 text-left font-bold">"TAGS"</th>
-                                </thead>
-                                <tbody>
-                                    <For each=move || todos.clone() key=|todo| todo.id let:todo>
-                                        <tr class="hover:outline hover:outline-2 hover:-outline-offset-2">
-                                            <td class="border p-2">{todo.id}</td>
-                                            <td class="border p-2">
-                                                {if todo.done {
-                                                    view! { <Badge variant="secondary">Done</Badge> }
-                                                } else {
-                                                    view! { <Badge variant="primary">Pending</Badge> }
-                                                }}
-                                            </td>
-                                            <td class="border p-2">{todo.name}</td>
-                                            <td class="border p-2">
-                                                <div class="flex flex-wrap gap-1">
-                                                    {todo
-                                                        .tag_ids
-                                                        .iter()
-                                                        .filter_map(|id| tag_lookup.get(id).cloned())
-                                                        .map(|name| view! { <Badge variant="outline">{name}</Badge> })
-                                                        .collect_view()}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </For>
-                                </tbody>
-                            </table>
-                        </fieldset>
-                    })
+                Either::Left(view! {
+                    <fieldset class="border p-4 mt-4">
+                        <legend class="px-2 font-bold">"Results"</legend>
+                        <table class="w-full border-collapse">
+                            <thead>
+                                <th class="border p-2 text-left font-bold">"ID"</th>
+                                <th class="border p-2 text-left font-bold">"DONE"</th>
+                                <th class="border p-2 text-left font-bold">"NAME"</th>
+                                <th class="border p-2 text-left font-bold">"TAGS"</th>
+                            </thead>
+                            <tbody>
+                                <For each=move || todos.clone() key=|todo| todo.id let:todo>
+                                    <tr class="hover:outline hover:outline-2 hover:-outline-offset-2">
+                                        <td class="border p-2">{todo.id}</td>
+                                        <td class="border p-2">
+                                            {if todo.done {
+                                                view! { <Badge variant="secondary">Done</Badge> }
+                                            } else {
+                                                view! { <Badge variant="primary">Pending</Badge> }
+                                            }}
+                                        </td>
+                                        <td class="border p-2">{todo.name}</td>
+                                        <td class="border p-2">
+                                            <div class="flex flex-wrap gap-1">
+                                                {todo
+                                                    .tag_ids
+                                                    .iter()
+                                                    .filter_map(|id| tag_lookup.get(id).cloned())
+                                                    .map(|name| {
+                                                        view! { <Badge variant="outline">{name}</Badge> }
+                                                    })
+                                                    .collect_view()}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </For>
+                            </tbody>
+                        </table>
+                    </fieldset>
+                })
             }
         })
     };

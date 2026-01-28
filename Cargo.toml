@@ -1,6 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["modules/islands"]
+members = ["modules/islands", "modules/domain"]
+
+[workspace.dependencies]
+leptos = { version = "0.8.0" }
+serde = { version = "1.0.228", features = ["derive"] }
 
 # Defines a size-optimized profile for the WASM bundle in release mode
 [profile.wasm-release]
