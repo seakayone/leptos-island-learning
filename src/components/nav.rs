@@ -9,9 +9,6 @@ pub fn Nav() -> impl IntoView {
                 <li>
                     <a href="/">"Todos"</a>
                 </li>
-                <li>
-                    <a href="">"Home2"</a>
-                </li>
             </ul>
             <div class="ml-auto">
                 <ThemeModeSwitcher />
