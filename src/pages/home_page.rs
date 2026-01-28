@@ -1,8 +1,37 @@
 use leptos::{either::Either, prelude::*};
 use leptos_router::hooks::use_query_map;
+use singlestage::Badge;
 
 use crate::domain::repo::{find_all_tags, find_todos_by_search_term};
-use singlestage::Badge;
+
+#[island]
+fn TagBadge(tag_id: i32, tag_name: String) -> impl IntoView {
+    use leptos::wasm_bindgen::JsCast;
+    use leptos::web_sys::{HtmlFormElement, HtmlInputElement};
+
+    let input_ref = NodeRef::<leptos::html::Input>::new();
+
+    let on_click = move |_| {
+        if let Some(input) = input_ref.get() {
+            let input: &HtmlInputElement = &input;
+            input.set_disabled(true);
+
+            if let Ok(Some(form)) = input.closest("form") {
+                if let Some(form) = form.dyn_ref::<HtmlFormElement>() {
+                    let _ = form.request_submit();
+                }
+            }
+        }
+    };
+
+    view! {
+        <Badge on:click=on_click class="cursor-pointer">
+            {tag_name.clone()}
+            <span class="font-bold">"×"</span>
+            <input type="hidden" name="t" value=tag_id.to_string() node_ref=input_ref />
+        </Badge>
+    }
+}
 
 #[component]
 fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
@@ -31,26 +60,8 @@ fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
                                     {selected_tags
                                         .into_iter()
                                         .map(|tag| {
-                                            let tag_id = tag.id;
                                             view! {
-                                                <span
-                                                    data-tag-id=tag_id
-                                                    onclick="
-                                                        const form = this.closest('form');
-                                                        const tagId = this.dataset.tagId;
-                                                        const existing = form.querySelector(`input[name='t'][value='${tagId}']`);
-                                                        if (existing) {
-                                                            existing.remove();
-                                                        }
-                                                        form.requestSubmit();
-                                                    "
-                                                >
-                                                    <Badge variant="secondary" class="cursor-pointer">
-                                                        {tag.tag}
-                                                        " ×"
-                                                    </Badge>
-                                                    <input type="hidden" name="t" value=tag_id.to_string() />
-                                                </span>
+                                                <TagBadge tag_id=tag.id tag_name=tag.tag.clone() />
                                             }
                                         })
                                         .collect_view()}
