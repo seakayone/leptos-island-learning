@@ -46,10 +46,12 @@ fn TagBadge(tag_id: i32, tag_name: String, selected_tags: RwSignal<Vec<i32>>) ->
     };
 
     view! {
-        <Badge variant="outline" on:click=on_click class="cursor-pointer">
-            {tag_name.clone()}
-            <span class="font-bold">"×"</span>
-        </Badge>
+        <span on:click=on_click class="cursor-pointer">
+            <Badge variant="outline">
+                {tag_name.clone()}
+                <span class="font-bold">"×"</span>
+            </Badge>
+        </span>
     }
 }
 
@@ -95,9 +97,10 @@ fn TagFilter(selected_tags: RwSignal<Vec<i32>>) -> impl IntoView {
             <legend class="px-2 font-bold">Tags</legend>
             <Suspense fallback=|| ()>
                 {move || {
+                    // Read signal here (in tracked closure), not inside async block
+                    let selected = selected_tags.get();
                     Suspend::new(async move {
                         let all_tags = tags.await;
-                        let selected = selected_tags.get();
                         let (selected_tags_data, unselected_tags): (Vec<_>, Vec<_>) = all_tags
                             .into_iter()
                             .partition(|tag| selected.contains(&tag.id));
