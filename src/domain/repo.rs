@@ -45,11 +45,18 @@ pub async fn find_tags_by_todo_id(todo_id: i32) -> Vec<Tag> {
     tags
 }
 
-pub async fn find_todos_by_search_term(search_term: String) -> Result<Vec<Todo>, ServerFnError> {
+pub async fn find_todos_by_search_term(
+    search_term: String,
+    done_filter: Option<bool>,
+) -> Result<Vec<Todo>, ServerFnError> {
     let search_lower = search_term.to_lowercase();
     Ok(TODOS
-            .iter()
-            .filter(|t| t.name.to_lowercase().contains(&search_lower))
-            .cloned()
-            .collect())
+        .iter()
+        .filter(|t| t.name.to_lowercase().contains(&search_lower))
+        .filter(|t| match done_filter {
+            Some(done) => t.done == done,
+            None => true,
+        })
+        .cloned()
+        .collect())
 }

@@ -5,17 +5,27 @@ use crate::domain::repo::find_todos_by_search_term;
 
 #[component]
 pub fn HomePage() -> impl IntoView {
-    let q = use_query_map();
+    let query_map = use_query_map();
 
-    let q = move || q.read().get("q");
+    let q = move || query_map.read().get("q");
+    let d = move || query_map.read().get("d");
 
-    let data = Resource::new(q, |q| async move {
-        if let Some(q) = q {
-            find_todos_by_search_term(q).await
-        } else {
-            Ok(vec![])
-        }
-    });
+    let done_filter = move || match d().as_deref() {
+        Some("true") => Some(true),
+        Some("false") => Some(false),
+        _ => None,
+    };
+
+    let data = Resource::new(
+        move || (q(), done_filter()),
+        |(q, done_filter)| async move {
+            if let Some(q) = q {
+                find_todos_by_search_term(q, done_filter).await
+            } else {
+                Ok(vec![])
+            }
+        },
+    );
 
     let view = move || {
         Suspend::new(async move {
@@ -70,6 +80,39 @@ pub fn HomePage() -> impl IntoView {
                     autofocus
                     oninput="this.form.requestSubmit()"
                 />
+                <fieldset class="done-filter">
+                    <legend>Status</legend>
+                    <label>
+                        <input
+                            type="radio"
+                            name="d"
+                            value=""
+                            checked=move || d().is_none() || d().as_deref() == Some("")
+                            onchange="this.form.requestSubmit()"
+                        />
+                        All
+                    </label>
+                    <label>
+                        <input
+                            type="radio"
+                            name="d"
+                            value="true"
+                            checked=move || d().as_deref() == Some("true")
+                            onchange="this.form.requestSubmit()"
+                        />
+                        Done
+                    </label>
+                    <label>
+                        <input
+                            type="radio"
+                            name="d"
+                            value="false"
+                            checked=move || d().as_deref() == Some("false")
+                            onchange="this.form.requestSubmit()"
+                        />
+                        Not Done
+                    </label>
+                </fieldset>
             </form>
         </section>
         <Suspense fallback=|| view! { <div>"Loading..."</div> }>{view}</Suspense>
