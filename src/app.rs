@@ -4,7 +4,7 @@ use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Stylesheet, Title};
 use leptos_router::{
     components::{Route, Router, Routes},
-    StaticSegment,
+    path,
 };
 use singlestage::ThemeProvider;
 
@@ -45,7 +45,7 @@ pub fn App() -> impl IntoView {
                 <Nav />
                 <main>
                     <Routes fallback=|| "Page not found.".into_view()>
-                        <Route path=StaticSegment("") view=HomePage />
+                        <Route path=path!("") view=HomePage />
                     </Routes>
                 </main>
             </Router>
