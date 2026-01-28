@@ -54,7 +54,7 @@ fn TagDropdown(tags: Vec<(i32, String)>) -> impl IntoView {
     };
 
     view! {
-        <select on:change=on_change>
+        <select on:change=on_change class="py-1 px-2 border">
             <option value="">"Add tag..."</option>
             {tags
                 .into_iter()
@@ -73,8 +73,8 @@ fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
     let tags = Resource::new(|| (), |_| find_all_tags());
 
     view! {
-        <fieldset class="tag-filter">
-            <legend>Tags</legend>
+        <fieldset class="border p-4 flex flex-wrap items-center gap-2">
+            <legend class="px-2 font-bold">Tags</legend>
             <Suspense fallback=|| ()>
                 {
                     let selected = selected_tag_ids.clone();
@@ -90,7 +90,7 @@ fn TagFilter(selected_tag_ids: Vec<i32>) -> impl IntoView {
                                 .map(|tag| (tag.id, tag.tag))
                                 .collect();
                             view! {
-                                <div class="tag-badges">
+                                <div class="flex flex-wrap gap-2">
                                     {selected_tags
                                         .into_iter()
                                         .map(|tag| {
@@ -143,25 +143,25 @@ pub fn HomePage() -> impl IntoView {
         Suspend::new(async move {
             let todos= data.await.unwrap();
             if todos.is_empty() {
-                Either::Right(view! { <p class="note">"No todos found matching that search."</p> })
+                Either::Right(view! { <p class="border p-4 mt-4">"No todos found matching that search."</p> })
             } else {
                     Either::Left(view! {
                         <div>
-                            <h1>Results</h1>
-                            <table>
+                            <h1 class="mt-8 mb-2">"Results"</h1>
+                            <table class="w-full border-collapse">
                                 <thead>
-                                    <th>ID</th>
-                                    <th>DONE</th>
-                                    <th>NAME</th>
-                                    <th>TAGS</th>
+                                    <th class="border p-2 text-left font-bold">"ID"</th>
+                                    <th class="border p-2 text-left font-bold">"DONE"</th>
+                                    <th class="border p-2 text-left font-bold">"NAME"</th>
+                                    <th class="border p-2 text-left font-bold">"TAGS"</th>
                                 </thead>
                                 <tbody>
                                     <For each=move || todos.clone() key=|todo| todo.id let:todo>
-                                        <tr>
-                                            <td>{todo.id}</td>
-                                            <td>{todo.done}</td>
-                                            <td>{todo.name}</td>
-                                            <td>
+                                        <tr class="hover:outline hover:outline-2 hover:-outline-offset-2">
+                                            <td class="border p-2">{todo.id}</td>
+                                            <td class="border p-2">{todo.done}</td>
+                                            <td class="border p-2">{todo.name}</td>
+                                            <td class="border p-2">
                                                 {todo
                                                     .tag_ids
                                                     .iter()
@@ -180,23 +180,27 @@ pub fn HomePage() -> impl IntoView {
     };
 
     view! {
-        <section>
-            <h1>Search</h1>
-            <form method="GET" class="search">
-                <input
-                    type="search"
-                    name="q"
-                    value=q
-                    // There's no standard HTML way to control cursor position within an input field.
-                    // The onfocus is a workaround for autofocus not positioning the cursor on the end of the value
-                    // on page load due to island mode. https://stackoverflow.com/questions/17780756/put-cursor-at-end-of-text-inputs-value
-                    // onfocus="this.setSelectionRange(this.value.length,this.value.length);"
-                    autofocus
-                    oninput="this.form.requestSubmit()"
-                />
-                <fieldset class="done-filter">
-                    <legend>Status</legend>
-                    <label>
+        <section class="mb-8">
+            <form method="GET" class="flex flex-col gap-4">
+                <fieldset class="border p-4 flex gap-4 items-center">
+                    <legend class="px-2 font-bold">"Search"</legend>
+                    <input
+                        type="search"
+                        name="q"
+                        value=q
+                        placeholder="Type to search"
+                        class="p-2 border"
+                        // There's no standard HTML way to control cursor position within an input field.
+                        // The onfocus is a workaround for autofocus not positioning the cursor on the end of the value
+                        // on page load due to island mode. https://stackoverflow.com/questions/17780756/put-cursor-at-end-of-text-inputs-value
+                        // onfocus="this.setSelectionRange(this.value.length,this.value.length);"
+                        autofocus
+                        oninput="this.form.requestSubmit()"
+                    />
+                </fieldset>
+                <fieldset class="border p-4 flex gap-4 items-center">
+                    <legend class="px-2 font-bold">"Status"</legend>
+                    <label class="flex items-center gap-1 cursor-pointer">
                         <input
                             type="radio"
                             name="d"
@@ -204,9 +208,9 @@ pub fn HomePage() -> impl IntoView {
                             checked=move || d().is_none() || d().as_deref() == Some("")
                             onchange="this.form.requestSubmit()"
                         />
-                        All
+                        "All"
                     </label>
-                    <label>
+                    <label class="flex items-center gap-1 cursor-pointer">
                         <input
                             type="radio"
                             name="d"
@@ -214,9 +218,9 @@ pub fn HomePage() -> impl IntoView {
                             checked=move || d().as_deref() == Some("true")
                             onchange="this.form.requestSubmit()"
                         />
-                        Done
+                        "Done"
                     </label>
-                    <label>
+                    <label class="flex items-center gap-1 cursor-pointer">
                         <input
                             type="radio"
                             name="d"
@@ -224,12 +228,14 @@ pub fn HomePage() -> impl IntoView {
                             checked=move || d().as_deref() == Some("false")
                             onchange="this.form.requestSubmit()"
                         />
-                        Not Done
+                        "Not Done"
                     </label>
                 </fieldset>
                 <TagFilter selected_tag_ids=t() />
             </form>
         </section>
-        <Suspense fallback=|| view! { <div>"Loading..."</div> }>{view}</Suspense>
+        <Suspense fallback=|| {
+            view! { <div class="mt-4 p-4 border">"Loading..."</div> }
+        }>{view}</Suspense>
     }
 }

@@ -4,7 +4,7 @@ use singlestage::{icon, Mode, Switch, ThemeProviderContext};
 #[component]
 pub fn Nav() -> impl IntoView {
     view! {
-        <nav class="flex justify-between items-center p-4">
+        <nav class="flex justify-between items-center p-4 border-b">
             <ul class="flex list-none gap-4 m-0 p-0">
                 <li>
                     <a href="/">"Todos"</a>

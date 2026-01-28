@@ -43,7 +43,7 @@ pub fn App() -> impl IntoView {
         <ThemeProvider>
             <Router>
                 <Nav />
-                <main>
+                <main class="max-w-3xl mx-auto p-4">
                     <Routes fallback=|| "Page not found.".into_view()>
                         <Route path=path!("") view=HomePage />
                     </Routes>
